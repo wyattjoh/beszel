@@ -255,8 +255,10 @@ struct SystemBadgeList: View {
                 }
             }
             if system.status == .up {
-                HStack(spacing: 4) { pills(system) }
-                    .padding(.leading, 16)
+                HStack(spacing: 4) {
+                    Spacer(minLength: 0)
+                    pills(system)
+                }
             }
         }
     }
