@@ -114,6 +114,8 @@ private struct SystemRecord: Decodable {
         let dt: Double?
         let sv: [Int]?
         let cn: [Int]?
+        let la: [Double]?
+        let t: Int?
     }
 
     init(from decoder: Decoder) throws {
@@ -139,7 +141,10 @@ private struct SystemRecord: Decodable {
             temperature: info?.dt.flatMap { $0 > 0 ? $0 : nil },
             failedServices: info?.sv.flatMap { $0.count > 1 ? $0[1] : nil } ?? 0,
             unhealthyContainers: info?.cn.flatMap { $0.count > 1 ? $0[1] : nil } ?? 0,
-            alerts: alerts
+            alerts: alerts,
+            // Agents that can't read load (Windows) report zeros.
+            loadAverage: info?.la.flatMap { $0.count == 3 && $0.contains { $0 > 0 } ? $0 : nil },
+            threads: info?.t.flatMap { $0 > 0 ? $0 : nil }
         )
     }
 }

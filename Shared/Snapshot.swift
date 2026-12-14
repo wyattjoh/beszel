@@ -20,6 +20,10 @@ struct SystemSummary: Codable, Identifiable, Hashable {
     let failedServices: Int
     let unhealthyContainers: Int
     let alerts: [String]
+    /// 1, 5 and 15 minute load averages; nil for agents that don't report them.
+    var loadAverage: [Double]? = nil
+    /// Logical CPUs, to judge the load averages against.
+    var threads: Int? = nil
 
     var hasIssue: Bool {
         status == .down || !alerts.isEmpty || failedServices > 0 || unhealthyContainers > 0

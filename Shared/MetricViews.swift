@@ -219,30 +219,90 @@ struct SystemSectionList: View {
 struct SystemBadgeList: View {
     let systems: [SystemSummary]
     var rowPadding: CGFloat = 4
+    /// Name and load averages on one line, the stat pills on a second.
+    var twoLine = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(systems.enumerated()), id: \.element.id) { index, system in
                 if index > 0 { Divider().opacity(0.6) }
-                HStack(spacing: 6) {
-                    StatusDot(status: system.status)
-                    Text(system.name)
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(system.hasIssue && system.status == .up ? Color.red : Color.primary)
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                    if system.status == .up {
-                        StatPill(label: "CPU", icon: "cpu", value: system.cpu)
-                        StatPill(label: "MEM", icon: "memorychip", value: system.memory)
-                        StatPill(label: "DISK", icon: "internaldrive", value: system.disk)
-                    } else {
-                        StatPill(label: system.status.rawValue.capitalized, value: nil, tint: system.status.color)
-                    }
+                Group {
+                    if twoLine { twoLineRow(system) } else { oneLineRow(system) }
                 }
                 .padding(.vertical, rowPadding)
             }
             Spacer(minLength: 0)
         }
+    }
+
+    private func oneLineRow(_ system: SystemSummary) -> some View {
+        HStack(spacing: 6) {
+            nameLabel(system)
+            Spacer(minLength: 4)
+            if system.status == .up { pills(system) } else { statusPill(system) }
+        }
+    }
+
+    private func twoLineRow(_ system: SystemSummary) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                nameLabel(system)
+                Spacer(minLength: 4)
+                if system.status != .up {
+                    statusPill(system)
+                } else if let load = system.loadAverage {
+                    LoadAverageLabel(load: load, threads: system.threads)
+                }
+            }
+            if system.status == .up {
+                HStack(spacing: 4) { pills(system) }
+                    .padding(.leading, 16)
+            }
+        }
+    }
+
+    private func nameLabel(_ system: SystemSummary) -> some View {
+        HStack(spacing: 6) {
+            StatusDot(status: system.status)
+            Text(system.name)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(system.hasIssue && system.status == .up ? Color.red : Color.primary)
+                .lineLimit(1)
+        }
+    }
+
+    @ViewBuilder
+    private func pills(_ system: SystemSummary) -> some View {
+        StatPill(label: "CPU", icon: "cpu", value: system.cpu)
+        StatPill(label: "MEM", icon: "memorychip", value: system.memory)
+        StatPill(label: "DISK", icon: "internaldrive", value: system.disk)
+    }
+
+    private func statusPill(_ system: SystemSummary) -> some View {
+        StatPill(label: system.status.rawValue.capitalized, value: nil, tint: system.status.color)
+    }
+}
+
+/// "1.20 0.95 0.80": the 1, 5 and 15 minute load averages, tinted by the
+/// 1 minute load per logical CPU on the same scale as the stat pills.
+struct LoadAverageLabel: View {
+    let load: [Double]
+    let threads: Int?
+
+    private var tint: Color {
+        guard let threads, let first = load.first else { return .secondary }
+        return StatPill.tint(for: first / Double(threads) * 100) ?? .secondary
+    }
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "gauge.with.dots.needle.33percent").font(.system(size: 9, weight: .semibold))
+            Text(load.map { String(format: "%.2f", $0) }.joined(separator: " "))
+        }
+        .font(.system(size: 10, weight: .medium)).monospacedDigit()
+        .foregroundStyle(tint)
+        .fixedSize()
+        .accessibilityLabel("Load average " + load.map { String(format: "%.2f", $0) }.joined(separator: ", "))
     }
 }
 
@@ -253,9 +313,10 @@ struct StatPill: View {
     let value: Double?
     var tint: Color? = nil
 
+    private var color: Color? { tint ?? Self.tint(for: value) }
+
     /// Green when healthy, orange from 75%, red from 90%.
-    private var color: Color? {
-        if let tint { return tint }
+    static func tint(for value: Double?) -> Color? {
         guard let value else { return nil }
         if value >= 90 { return .red }
         if value >= 75 { return .orange }

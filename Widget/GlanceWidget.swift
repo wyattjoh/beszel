@@ -71,7 +71,7 @@ struct GlanceWidgetView: View {
                 default:
                     VStack(alignment: .leading, spacing: 4) {
                         FleetVerdict(snapshot: snapshot, bleed: bannerInsets(vertical: 14))
-                        SystemBadgeList(systems: Array(snapshot.sortedSystems.prefix(9)))
+                        SystemBadgeList(systems: Array(snapshot.sortedSystems.prefix(5)), twoLine: true)
                             .padding(.horizontal, margins.leading)
                         UpdatedFooter(date: snapshot.fetchedAt)
                             .padding(.horizontal, margins.leading)
