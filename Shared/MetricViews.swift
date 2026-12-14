@@ -227,12 +227,13 @@ struct StatPill: View {
     let value: Double?
     var tint: Color? = nil
 
+    /// Green when healthy, orange from 75%, red from 90%.
     private var color: Color? {
         if let tint { return tint }
         guard let value else { return nil }
         if value >= 90 { return .red }
         if value >= 75 { return .orange }
-        return nil
+        return .green
     }
 
     var body: some View {

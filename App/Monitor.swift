@@ -11,6 +11,9 @@ final class Monitor: ObservableObject {
     private var clientConfig: HubConfig?
     private var loop: Task<Void, Never>?
     private var lastWidgetReload = Date.distantPast
+    /// While the dropdown is open, poll at this interval instead of the configured one.
+    private var menuOpen = false
+    private static let openInterval = 5
 
     var hasIssue: Bool { snapshot?.hasIssue ?? false }
 
@@ -19,10 +22,17 @@ final class Monitor: ObservableObject {
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.refresh()
-                let seconds = Settings.refreshInterval
+                let seconds = self?.menuOpen == true ? Self.openInterval : Settings.refreshInterval
                 try? await Task.sleep(for: .seconds(seconds))
             }
         }
+    }
+
+    /// Restarts the loop so the switch takes effect now, not after the current sleep.
+    func setMenuOpen(_ open: Bool) {
+        guard open != menuOpen else { return }
+        menuOpen = open
+        start()
     }
 
     func refresh() async {

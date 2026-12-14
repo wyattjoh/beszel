@@ -21,7 +21,8 @@ struct MenuView: View {
         }
         .padding(12)
         .frame(width: 320)
-        .task { await monitor.refresh() }
+        .background(WindowVisibilityReader { monitor.setMenuOpen($0) })
+        .onDisappear { monitor.setMenuOpen(false) }
     }
 
     private var footer: some View {
@@ -46,5 +47,43 @@ struct MenuView: View {
         }
         .font(.caption)
         .buttonStyle(.borderless)
+    }
+}
+
+/// Reports whether the hosting window is on screen. MenuBarExtra keeps its
+/// view alive between openings, so onAppear alone misses later opens.
+private struct WindowVisibilityReader: NSViewRepresentable {
+    let onChange: (Bool) -> Void
+
+    func makeNSView(context: Context) -> NSView { Tracker(onChange: onChange) }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    final class Tracker: NSView {
+        private let onChange: (Bool) -> Void
+        private var observers: [NSObjectProtocol] = []
+
+        init(onChange: @escaping (Bool) -> Void) {
+            self.onChange = onChange
+            super.init(frame: .zero)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers = []
+            guard let window else { return }
+            let names = [NSWindow.didChangeOcclusionStateNotification, NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification]
+            observers = names.map { name in
+                NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in self?.report() }
+            }
+            report()
+        }
+
+        private func report() {
+            guard let window else { return }
+            onChange(window.isVisible && window.occlusionState.contains(.visible))
+        }
     }
 }
