@@ -8,7 +8,7 @@ struct RefreshIntent: AppIntent {
     static let title: LocalizedStringResource = "Refresh Beszel"
 
     func perform() async throws -> some IntentResult {
-        let log = Logger(subsystem: "com.example.BeszelGlance", category: "refresh")
+        let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "BeszelGlance", category: "refresh")
         log.notice("refresh intent: requesting")
         await RefreshSignal.requestAndWait(timeout: .seconds(4))
         log.notice("refresh intent: finished")

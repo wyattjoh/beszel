@@ -2,11 +2,11 @@ import Foundation
 import notify
 
 /// Lets the widget's refresh button ask the running app for a fetch, and hear
-/// back when it lands. The intent runs in a system helper process, not the
-/// widget or the app, so names can't come from Bundle.main and the helper
-/// can't read the app group; Darwin notifications need neither.
+/// back when it lands. The intent runs in the widget extension, which can't
+/// call into the app; Darwin notifications cross that boundary. Both bundles
+/// carry the same AppGroupID, so the names match.
 enum RefreshSignal {
-    private static let prefix = "ABCDE12345.com.example.BeszelGlance"
+    private static let prefix = Bundle.main.object(forInfoDictionaryKey: "AppGroupID") as? String ?? "BeszelGlance"
     static let request = prefix + ".refresh"
     static let done = prefix + ".refreshed"
 

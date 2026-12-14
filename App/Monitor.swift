@@ -19,7 +19,7 @@ final class Monitor: ObservableObject {
 
     init() {
         refreshToken = RefreshSignal.observe(RefreshSignal.request) { [weak self] in
-            Logger(subsystem: "com.example.BeszelGlance", category: "refresh").notice("refresh signal received")
+            Logger(subsystem: Bundle.main.bundleIdentifier ?? "BeszelGlance", category: "refresh").notice("refresh signal received")
             Task {
                 await self?.refresh()
                 RefreshSignal.post(RefreshSignal.done)

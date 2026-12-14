@@ -10,6 +10,8 @@ The Beszel logo (app and menu bar icons) comes from [henrygd/beszel](https://git
 
 Requires Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen); `project.yml` is the source of truth and the `.xcodeproj` is generated.
 
+Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and set your Apple Developer team ID and a bundle ID prefix you own. The App Group and bundle IDs derive from them.
+
 - `just build`: Debug build into `.build/`.
 - `just install`: Release build, copied to `~/Applications` and launched.
 

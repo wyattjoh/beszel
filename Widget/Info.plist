@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>AppGroupID</key>
-	<string>$(TeamIdentifierPrefix)com.example.BeszelGlance</string>
+	<string>$(TeamIdentifierPrefix)$(BUNDLE_ID_PREFIX).BeszelGlance</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

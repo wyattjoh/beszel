@@ -6,7 +6,7 @@ enum Settings {
     private static let urlKey = "hubURL"
     private static let emailKey = "email"
     private static let intervalKey = "refreshInterval"
-    private static let service = "com.example.BeszelGlance"
+    private static let service = Bundle.main.bundleIdentifier ?? "BeszelGlance"
 
     static var hubURL: String {
         get { UserDefaults.standard.string(forKey: urlKey) ?? "" }

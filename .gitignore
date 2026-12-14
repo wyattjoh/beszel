@@ -3,3 +3,4 @@
 xcuserdata/
 .scratch/
 .DS_Store
+Config/Local.xcconfig
