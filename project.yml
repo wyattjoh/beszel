@@ -45,7 +45,11 @@ targets:
   BeszelGlanceWidget:
     type: app-extension
     platform: macOS
-    sources: [Widget, Shared]
+    sources:
+      - Widget
+      - Shared
+      - path: Resources
+        excludes: [AppIcon.svg]
     info:
       path: Widget/Info.plist
       properties:

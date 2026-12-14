@@ -24,28 +24,51 @@ struct GlanceProvider: TimelineProvider {
 
 struct GlanceWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetContentMargins) private var margins
     let entry: GlanceEntry
+
+    private var refreshButton: AnyView {
+        AnyView(
+            Button(intent: RefreshIntent()) {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 22, height: 22)
+                    .background(.quaternary, in: Circle())
+            }
+            .buttonStyle(.plain)
+        )
+    }
+
+    /// The verdict runs to the top and side edges; its text lines up with the content margins.
+    private func bannerInsets(vertical: CGFloat) -> EdgeInsets {
+        EdgeInsets(top: margins.top, leading: margins.leading, bottom: vertical, trailing: margins.trailing)
+    }
 
     var body: some View {
         Group {
             if let snapshot = entry.snapshot, !snapshot.systems.isEmpty {
                 switch family {
                 case .systemSmall:
-                    FleetVerdict(snapshot: snapshot, style: .tile)
+                    FleetVerdict(snapshot: snapshot, style: .tile, bleed: margins, accessory: refreshButton)
                 case .systemMedium:
                     VStack(alignment: .leading, spacing: 4) {
-                        FleetVerdict(snapshot: snapshot, style: .strip)
+                        FleetVerdict(snapshot: snapshot, style: .strip, bleed: bannerInsets(vertical: 8), accessory: refreshButton)
                         SystemBadgeList(systems: Array(snapshot.sortedSystems.prefix(4)))
+                            .padding(.horizontal, margins.leading)
+                            .padding(.bottom, margins.bottom)
                     }
                 default:
                     VStack(alignment: .leading, spacing: 4) {
-                        FleetVerdict(snapshot: snapshot)
+                        FleetVerdict(snapshot: snapshot, bleed: bannerInsets(vertical: 14), accessory: refreshButton)
                         SystemBadgeList(systems: Array(snapshot.sortedSystems.prefix(10)))
+                            .padding(.horizontal, margins.leading)
+                            .padding(.bottom, margins.bottom)
                     }
                 }
             } else {
                 VStack(spacing: 4) {
-                    Image(systemName: "server.rack").font(.title2)
+                    Image("MenuBarIcon").renderingMode(.template)
                     Text(entry.snapshot?.error ?? "Open Beszel Glance to connect.")
                         .font(.caption).multilineTextAlignment(.center).foregroundStyle(.secondary)
                 }
@@ -63,6 +86,7 @@ struct GlanceWidget: Widget {
         .configurationDisplayName("Beszel")
         .description("Status and load for each machine.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .contentMarginsDisabled()
     }
 }
 

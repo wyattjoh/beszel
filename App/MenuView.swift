@@ -5,21 +5,23 @@ struct MenuView: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             if let snapshot = monitor.snapshot {
-                FleetVerdict(snapshot: snapshot)
-                if !snapshot.systems.isEmpty {
+                FleetVerdict(snapshot: snapshot, bleed: EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14))
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                if let systems = monitor.snapshot?.sortedSystems, !systems.isEmpty {
                     ScrollView {
-                        SystemSectionList(systems: snapshot.sortedSystems)
+                        SystemSectionList(systems: systems)
                     }
                     .frame(maxHeight: 520)
                     .fixedSize(horizontal: false, vertical: true)
                 }
+                Divider()
+                footer
             }
-            Divider()
-            footer
+            .padding(EdgeInsets(top: 4, leading: 14, bottom: 12, trailing: 14))
         }
-        .padding(12)
         .frame(width: 320)
         .background(WindowVisibilityReader { monitor.setMenuOpen($0) })
         .onDisappear { monitor.setMenuOpen(false) }

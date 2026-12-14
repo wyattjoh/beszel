@@ -14,6 +14,13 @@ final class Monitor: ObservableObject {
     /// While the dropdown is open, poll at this interval instead of the configured one.
     private var menuOpen = false
     private static let openInterval = 5
+    private var refreshToken: Int32 = 0
+
+    init() {
+        refreshToken = RefreshSignal.observe { [weak self] in
+            Task { await self?.refresh() }
+        }
+    }
 
     var hasIssue: Bool { snapshot?.hasIssue ?? false }
 

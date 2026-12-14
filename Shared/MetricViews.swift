@@ -36,7 +36,19 @@ struct FleetVerdict: View {
 
     let snapshot: Snapshot
     var style = Style.banner
+    /// Square edges for a banner that runs to the container's edges; pad to match the content below.
+    var bleed: EdgeInsets? = nil
+    /// Optional control at the trailing edge, such as the widget's refresh button.
+    var accessory: AnyView? = nil
     private var vertical: Bool { style == .tile }
+
+    private var shape: AnyShape {
+        bleed == nil ? AnyShape(RoundedRectangle(cornerRadius: style == .strip ? 9 : 12, style: .continuous)) : AnyShape(Rectangle())
+    }
+
+    private var fill: LinearGradient {
+        LinearGradient(colors: [tone.opacity(0.28), tone.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
 
     private var tone: Color {
         if snapshot.error != nil { return .orange }
@@ -70,12 +82,10 @@ struct FleetVerdict: View {
             Spacer(minLength: 4)
             Text(snapshot.error == nil ? "\(snapshot.upCount)/\(snapshot.systems.count) up" : "offline")
                 .font(.system(size: 10.5)).foregroundStyle(.secondary)
+            accessory
         }
-        .padding(.horizontal, 8).padding(.vertical, 6)
-        .background(
-            LinearGradient(colors: [tone.opacity(0.28), tone.opacity(0.06)], startPoint: .leading, endPoint: .trailing),
-            in: RoundedRectangle(cornerRadius: 9, style: .continuous)
-        )
+        .padding(bleed ?? EdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 8))
+        .background(fill, in: shape)
     }
 
     private var full: some View {
@@ -90,14 +100,15 @@ struct FleetVerdict: View {
                 Text(title).font(.system(size: 14, weight: .semibold)).lineLimit(2)
                 Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(vertical ? 3 : 2)
             }
-            if !vertical { Spacer(minLength: 0) }
+            if !vertical {
+                Spacer(minLength: 0)
+                accessory
+            }
         }
-        .padding(12)
+        .overlay(alignment: .topTrailing) { if vertical { accessory } }
+        .padding(bleed ?? EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
         .frame(maxWidth: .infinity, maxHeight: vertical ? .infinity : nil, alignment: .topLeading)
-        .background(
-            LinearGradient(colors: [tone.opacity(0.28), tone.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-        )
+        .background(fill, in: shape)
     }
 }
 
