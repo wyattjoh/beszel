@@ -6,7 +6,6 @@ import os
 /// intent through the app's App Intents metadata.
 struct RefreshIntent: AppIntent {
     static let title: LocalizedStringResource = "Refresh Beszel"
-    static let isDiscoverable = false
 
     func perform() async throws -> some IntentResult {
         let log = Logger(subsystem: "com.example.BeszelGlance", category: "refresh")

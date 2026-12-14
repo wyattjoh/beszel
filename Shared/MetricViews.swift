@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 extension SystemStatus {
     var color: Color {
@@ -38,8 +39,6 @@ struct FleetVerdict: View {
     var style = Style.banner
     /// Square edges for a banner that runs to the container's edges; pad to match the content below.
     var bleed: EdgeInsets? = nil
-    /// Optional control at the trailing edge, such as the widget's refresh button.
-    var accessory: AnyView? = nil
     private var vertical: Bool { style == .tile }
 
     private var shape: AnyShape {
@@ -73,16 +72,11 @@ struct FleetVerdict: View {
     /// One line: icon, verdict, counts. For widgets that need the room for systems.
     private var strip: some View {
         HStack(spacing: 7) {
-            Image(systemName: tone == .green ? "checkmark" : "exclamationmark")
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 18, height: 18)
-                .background(tone, in: Circle())
+            VerdictIcon(tone: tone, size: 18)
             Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
             Spacer(minLength: 4)
             Text(snapshot.error == nil ? "\(snapshot.upCount)/\(snapshot.systems.count) up" : "offline")
                 .font(.system(size: 10.5)).foregroundStyle(.secondary)
-            accessory
         }
         .padding(bleed ?? EdgeInsets(top: 6, leading: 8, bottom: 6, trailing: 8))
         .background(fill, in: shape)
@@ -91,24 +85,42 @@ struct FleetVerdict: View {
     private var full: some View {
         let layout = vertical ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
         return layout {
-            Image(systemName: tone == .green ? "checkmark" : "exclamationmark")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 32, height: 32)
-                .background(tone, in: Circle())
+            VerdictIcon(tone: tone, size: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 14, weight: .semibold)).lineLimit(2)
                 Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(vertical ? 3 : 2)
             }
-            if !vertical {
-                Spacer(minLength: 0)
-                accessory
-            }
+            if !vertical { Spacer(minLength: 0) }
         }
-        .overlay(alignment: .topTrailing) { if vertical { accessory } }
         .padding(bleed ?? EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
         .frame(maxWidth: .infinity, maxHeight: vertical ? .infinity : nil, alignment: .topLeading)
         .background(fill, in: shape)
+    }
+}
+
+/// The verdict's check or exclamation in a tinted circle. Outside full color
+/// (a desktop widget in the background), the system flattens every color to
+/// one tint, so the glyph is cut out of the circle instead of drawn on top.
+struct VerdictIcon: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    let tone: Color
+    let size: CGFloat
+
+    private var glyph: String { tone == .green ? "checkmark" : "exclamationmark" }
+
+    var body: some View {
+        if renderingMode == .fullColor {
+            Image(systemName: glyph)
+                .font(.system(size: size * 0.45, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: size, height: size)
+                .background(tone, in: Circle())
+        } else {
+            Image(systemName: glyph + ".circle.fill")
+                .font(.system(size: size))
+                .foregroundStyle(tone)
+                .frame(width: size, height: size)
+        }
     }
 }
 

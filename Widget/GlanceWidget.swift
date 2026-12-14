@@ -27,24 +27,27 @@ struct GlanceWidgetView: View {
     @Environment(\.widgetContentMargins) private var margins
     let entry: GlanceEntry
 
-    private var refreshButton: AnyView {
-        AnyView(
-            Button(intent: RefreshIntent()) {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 22, height: 22)
-                    .background(.quaternary, in: Circle())
-                    // WidgetKit shows its pending effect here while RefreshIntent runs.
-                    .invalidatableContent()
-            }
-            .buttonStyle(.plain)
-        )
+    /// Sits on the widget's root, not inside FleetVerdict's type-erased layout,
+    /// so WidgetKit can find it as an interactive control.
+    private var refreshButton: some View {
+        Button(intent: RefreshIntent()) {
+            Image(systemName: "arrow.clockwise")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 22, height: 22)
+                .background(.quaternary, in: Circle())
+        }
+        .buttonStyle(.plain)
+        // WidgetKit shows its pending effect here while RefreshIntent runs.
+        .invalidatableContent()
     }
+
+    /// Room the verdict leaves on its trailing side for the refresh button.
+    private let buttonRoom: CGFloat = 30
 
     /// The verdict runs to the top and side edges; its text lines up with the content margins.
     private func bannerInsets(vertical: CGFloat) -> EdgeInsets {
-        EdgeInsets(top: margins.top, leading: margins.leading, bottom: vertical, trailing: margins.trailing)
+        EdgeInsets(top: margins.top, leading: margins.leading, bottom: vertical, trailing: margins.trailing + buttonRoom)
     }
 
     var body: some View {
@@ -52,13 +55,13 @@ struct GlanceWidgetView: View {
             if let snapshot = entry.snapshot, !snapshot.systems.isEmpty {
                 switch family {
                 case .systemSmall:
-                    FleetVerdict(snapshot: snapshot, style: .tile, bleed: margins, accessory: refreshButton)
+                    FleetVerdict(snapshot: snapshot, style: .tile, bleed: margins)
                         .overlay(alignment: .bottomLeading) {
                             UpdatedFooter(date: snapshot.fetchedAt).padding(margins)
                         }
                 case .systemMedium:
                     VStack(alignment: .leading, spacing: 4) {
-                        FleetVerdict(snapshot: snapshot, style: .strip, bleed: bannerInsets(vertical: 8), accessory: refreshButton)
+                        FleetVerdict(snapshot: snapshot, style: .strip, bleed: bannerInsets(vertical: 8))
                         SystemBadgeList(systems: Array(snapshot.sortedSystems.prefix(4)), rowPadding: 3)
                             .padding(.horizontal, margins.leading)
                         UpdatedFooter(date: snapshot.fetchedAt)
@@ -67,7 +70,7 @@ struct GlanceWidgetView: View {
                     }
                 default:
                     VStack(alignment: .leading, spacing: 4) {
-                        FleetVerdict(snapshot: snapshot, bleed: bannerInsets(vertical: 14), accessory: refreshButton)
+                        FleetVerdict(snapshot: snapshot, bleed: bannerInsets(vertical: 14))
                         SystemBadgeList(systems: Array(snapshot.sortedSystems.prefix(9)))
                             .padding(.horizontal, margins.leading)
                         UpdatedFooter(date: snapshot.fetchedAt)
@@ -81,6 +84,12 @@ struct GlanceWidgetView: View {
                     Text(entry.snapshot?.error ?? "Open Beszel Glance to connect.")
                         .font(.caption).multilineTextAlignment(.center).foregroundStyle(.secondary)
                 }
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if entry.snapshot?.systems.isEmpty == false {
+                refreshButton.padding(.top, family == .systemMedium ? margins.top - 2 : margins.top)
+                    .padding(.trailing, margins.trailing)
             }
         }
         .containerBackground(.fill.tertiary, for: .widget)
