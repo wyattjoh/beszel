@@ -21,6 +21,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Beszel Glance
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         AppGroupID: $(TeamIdentifierPrefix)com.example.BeszelGlance
     entitlements:
@@ -43,6 +45,8 @@ targets:
       path: Widget/Info.plist
       properties:
         CFBundleDisplayName: Beszel Glance
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         AppGroupID: $(TeamIdentifierPrefix)com.example.BeszelGlance
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
