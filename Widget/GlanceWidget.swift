@@ -31,17 +31,16 @@ struct GlanceWidgetView: View {
             if let snapshot = entry.snapshot, !snapshot.systems.isEmpty {
                 switch family {
                 case .systemSmall:
-                    FleetVerdict(snapshot: snapshot, vertical: true)
+                    FleetVerdict(snapshot: snapshot, style: .tile)
                 case .systemMedium:
-                    HStack(alignment: .top, spacing: 10) {
-                        FleetVerdict(snapshot: snapshot, vertical: true).frame(width: 128)
-                        CompactList(systems: Array(snapshot.sortedSystems.prefix(3)))
+                    VStack(alignment: .leading, spacing: 4) {
+                        FleetVerdict(snapshot: snapshot, style: .strip)
+                        SystemBadgeList(systems: Array(snapshot.sortedSystems.prefix(4)))
                     }
                 default:
                     VStack(alignment: .leading, spacing: 4) {
                         FleetVerdict(snapshot: snapshot)
-                        SystemSectionList(systems: Array(snapshot.sortedSystems.prefix(4)), compact: true)
-                        Spacer(minLength: 0)
+                        SystemBadgeList(systems: Array(snapshot.sortedSystems.prefix(10)))
                     }
                 }
             } else {
@@ -53,58 +52,6 @@ struct GlanceWidgetView: View {
             }
         }
         .containerBackground(.fill.tertiary, for: .widget)
-    }
-}
-
-/// Medium widget: each system's name over one line of stat pills.
-private struct CompactList: View {
-    let systems: [SystemSummary]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(systems.enumerated()), id: \.element.id) { index, system in
-                if index > 0 { Divider().opacity(0.6) }
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 7) {
-                        StatusDot(status: system.status)
-                        Text(system.name).font(.system(size: 11.5, weight: .medium)).lineLimit(1)
-                    }
-                    if system.status == .up {
-                        HStack(spacing: 4) {
-                            StatPill(label: "CPU", value: system.cpu)
-                            StatPill(label: "MEM", value: system.memory)
-                            StatPill(label: "DISK", value: system.disk)
-                        }
-                    } else {
-                        StatPill(label: system.status.rawValue.capitalized, value: nil, tint: system.status.color)
-                    }
-                }
-                .padding(.vertical, 5)
-            }
-            Spacer(minLength: 0)
-        }
-    }
-}
-
-private struct StatPill: View {
-    let label: String
-    let value: Double?
-    var tint: Color? = nil
-
-    private var color: Color? {
-        if let tint { return tint }
-        guard let value else { return nil }
-        if value >= 90 { return .red }
-        if value >= 75 { return .orange }
-        return nil
-    }
-
-    var body: some View {
-        Text(value.map { "\(label) \(Int($0.rounded()))%" } ?? label)
-            .font(.system(size: 9.5, weight: .semibold)).monospacedDigit()
-            .foregroundStyle(color ?? .secondary)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background((color ?? .gray).opacity(0.18), in: Capsule())
     }
 }
 

@@ -32,8 +32,11 @@ struct StatusDot: View {
 
 /// The fleet's one-line verdict: healthy, needs attention, or unreachable.
 struct FleetVerdict: View {
+    enum Style { case banner, tile, strip }
+
     let snapshot: Snapshot
-    var vertical = false
+    var style = Style.banner
+    private var vertical: Bool { style == .tile }
 
     private var tone: Color {
         if snapshot.error != nil { return .orange }
@@ -52,8 +55,32 @@ struct FleetVerdict: View {
     }
 
     var body: some View {
+        if style == .strip { strip } else { full }
+    }
+
+    /// One line: icon, verdict, counts. For widgets that need the room for systems.
+    private var strip: some View {
+        HStack(spacing: 7) {
+            Image(systemName: tone == .green ? "checkmark" : "exclamationmark")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 18, height: 18)
+                .background(tone, in: Circle())
+            Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+            Spacer(minLength: 4)
+            Text(snapshot.error == nil ? "\(snapshot.upCount)/\(snapshot.systems.count) up" : "offline")
+                .font(.system(size: 10.5)).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 6)
+        .background(
+            LinearGradient(colors: [tone.opacity(0.28), tone.opacity(0.06)], startPoint: .leading, endPoint: .trailing),
+            in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+        )
+    }
+
+    private var full: some View {
         let layout = vertical ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
-        layout {
+        return layout {
             Image(systemName: tone == .green ? "checkmark" : "exclamationmark")
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(.white)
@@ -162,5 +189,58 @@ struct SystemSectionList: View {
                 SystemSection(system: system, compact: compact)
             }
         }
+    }
+}
+
+/// One line per system: name, then compact stat badges.
+struct SystemBadgeList: View {
+    let systems: [SystemSummary]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(systems.enumerated()), id: \.element.id) { index, system in
+                if index > 0 { Divider().opacity(0.6) }
+                HStack(spacing: 6) {
+                    StatusDot(status: system.status)
+                    Text(system.name)
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(system.hasIssue && system.status == .up ? Color.red : Color.primary)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    if system.status == .up {
+                        StatPill(label: "CPU", value: system.cpu)
+                        StatPill(label: "MEM", value: system.memory)
+                        StatPill(label: "DISK", value: system.disk)
+                    } else {
+                        StatPill(label: system.status.rawValue.capitalized, value: nil, tint: system.status.color)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+struct StatPill: View {
+    let label: String
+    let value: Double?
+    var tint: Color? = nil
+
+    private var color: Color? {
+        if let tint { return tint }
+        guard let value else { return nil }
+        if value >= 90 { return .red }
+        if value >= 75 { return .orange }
+        return nil
+    }
+
+    var body: some View {
+        Text(value.map { "\(label) \(Int($0.rounded()))%" } ?? label)
+            .font(.system(size: 9.5, weight: .semibold)).monospacedDigit()
+            .foregroundStyle(color ?? .secondary)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background((color ?? .gray).opacity(0.18), in: Capsule())
+            .fixedSize()
     }
 }
