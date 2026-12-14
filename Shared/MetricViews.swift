@@ -11,11 +11,66 @@ extension SystemStatus {
     }
 }
 
+/// Green below 75%, orange to 90%, red above.
+private func loadTint(_ value: Double?) -> Color {
+    guard let value else { return .secondary }
+    if value >= 90 { return .red }
+    if value >= 75 { return .orange }
+    return .accentColor
+}
+
 struct StatusDot: View {
     let status: SystemStatus
 
     var body: some View {
-        Circle().fill(status.color).frame(width: 8, height: 8)
+        Circle()
+            .fill(status.color)
+            .frame(width: 7, height: 7)
+            .background(Circle().fill(status.color.opacity(0.22)).frame(width: 13, height: 13))
+    }
+}
+
+/// The fleet's one-line verdict: healthy, needs attention, or unreachable.
+struct FleetVerdict: View {
+    let snapshot: Snapshot
+    var vertical = false
+
+    private var tone: Color {
+        if snapshot.error != nil { return .orange }
+        return snapshot.issueCount > 0 ? .red : .green
+    }
+
+    private var title: String {
+        if snapshot.error != nil { return "Can't reach hub" }
+        let count = snapshot.issueCount
+        return count > 0 ? "\(count) need\(count == 1 ? "s" : "") attention" : "All systems healthy"
+    }
+
+    private var subtitle: String {
+        if let error = snapshot.error { return error }
+        return "\(snapshot.upCount) of \(snapshot.systems.count) up · avg CPU \(Int(snapshot.averageCPU.rounded()))%"
+    }
+
+    var body: some View {
+        let layout = vertical ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            Image(systemName: tone == .green ? "checkmark" : "exclamationmark")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(tone, in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 14, weight: .semibold)).lineLimit(2)
+                Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(vertical ? 3 : 2)
+            }
+            if !vertical { Spacer(minLength: 0) }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: vertical ? .infinity : nil, alignment: .topLeading)
+        .background(
+            LinearGradient(colors: [tone.opacity(0.28), tone.opacity(0.06)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+        )
     }
 }
 
@@ -24,68 +79,67 @@ struct MetricRow: View {
     let label: String
     let value: Double?
 
-    private var tint: Color {
-        guard let value else { return .secondary }
-        if value >= 90 { return .red }
-        if value >= 75 { return .orange }
-        return .accentColor
-    }
-
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Text(label)
                 .foregroundStyle(.secondary)
                 .frame(width: 30, alignment: .leading)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.quaternary)
-                    Capsule().fill(tint).frame(width: geo.size.width * min(max((value ?? 0) / 100, 0), 1))
+                    Capsule().fill(loadTint(value)).frame(width: geo.size.width * min(max((value ?? 0) / 100, 0), 1))
                 }
             }
             .frame(height: 4)
             Text(value.map { "\(Int($0.rounded()))%" } ?? "–")
                 .monospacedDigit()
+                .foregroundStyle(loadTint(value) == .accentColor ? Color.primary : loadTint(value))
                 .frame(width: 30, alignment: .trailing)
         }
-        .font(.system(size: 10, weight: .medium))
+        .font(.system(size: 10.5, weight: .medium))
     }
 }
 
-/// A system's name, problems and stats, grouped in a card.
-struct SystemCard: View {
+/// A system's name, problems, and each stat on its own row.
+struct SystemSection: View {
     let system: SystemSummary
+    var compact = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: compact ? 3 : 5) {
+            HStack(spacing: 7) {
                 StatusDot(status: system.status)
-                Text(system.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                Text(system.name).font(.system(size: compact ? 11.5 : 12.5, weight: .medium)).lineLimit(1)
                 Spacer(minLength: 0)
-                if system.status == .up, let temperature = system.temperature {
+                if system.status != .up {
+                    Text(system.status.rawValue.capitalized)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(system.status.color)
+                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .background(system.status.color.opacity(0.2), in: Capsule())
+                } else if let temperature = system.temperature {
                     Text("\(Int(temperature.rounded()))°C")
-                        .font(.system(size: 10)).monospacedDigit().foregroundStyle(.secondary)
+                        .font(.system(size: 10.5)).monospacedDigit().foregroundStyle(.secondary)
                 }
             }
             if let issue = issueText {
-                Text(issue).font(.system(size: 9)).foregroundStyle(.red).lineLimit(1)
+                Text(issue).font(.system(size: 10)).foregroundStyle(.red).lineLimit(1).padding(.leading, 14)
             }
             if system.status == .up {
-                MetricRow(label: "CPU", value: system.cpu)
-                MetricRow(label: "MEM", value: system.memory)
-                MetricRow(label: "DISK", value: system.disk)
-            } else {
-                Text(system.status.rawValue.capitalized)
-                    .font(.system(size: 10, weight: .medium)).foregroundStyle(system.status.color)
+                VStack(spacing: compact ? 3 : 4) {
+                    MetricRow(label: "CPU", value: system.cpu)
+                    MetricRow(label: "MEM", value: system.memory)
+                    MetricRow(label: "DISK", value: system.disk)
+                }
+                .padding(.leading, 14)
             }
         }
-        .padding(8)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .padding(.vertical, compact ? 5 : 8)
     }
 
     private var issueText: String? {
-        // A down system's Status alert repeats what the card already says.
-        var parts = system.alerts.filter { !(system.status == .down && $0 == "Status") }
+        // A down system's Status alert repeats what the badge already says.
+        var parts = system.alerts.filter { !(system.status == .down && $0 == "Status") }.map { "\($0) alert" }
         if system.failedServices > 0 { parts.append(plural(system.failedServices, "failed service")) }
         if system.unhealthyContainers > 0 { parts.append(plural(system.unhealthyContainers, "container issue")) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
@@ -96,16 +150,17 @@ struct SystemCard: View {
     }
 }
 
-/// Cards in a grid, problems first so they survive a size cutoff.
-struct SystemCardGrid: View {
+/// Sections separated by hairlines, problems first.
+struct SystemSectionList: View {
     let systems: [SystemSummary]
-    var columns = 1
-    var limit = Int.max
+    var compact = false
 
     var body: some View {
-        let sorted = systems.sorted { ($0.hasIssue ? 0 : 1, $0.name) < ($1.hasIssue ? 0 : 1, $1.name) }
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6, alignment: .top), count: columns), spacing: 6) {
-            ForEach(sorted.prefix(limit)) { SystemCard(system: $0) }
+        VStack(spacing: 0) {
+            ForEach(Array(systems.enumerated()), id: \.element.id) { index, system in
+                if index > 0 { Divider().opacity(0.6) }
+                SystemSection(system: system, compact: compact)
+            }
         }
     }
 }

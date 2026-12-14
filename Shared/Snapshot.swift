@@ -33,7 +33,18 @@ struct Snapshot: Codable {
     let error: String?
 
     var upCount: Int { systems.filter { $0.status == .up }.count }
-    var hasIssue: Bool { error != nil || systems.contains(where: \.hasIssue) }
+    var issueCount: Int { systems.filter(\.hasIssue).count }
+    var hasIssue: Bool { error != nil || issueCount > 0 }
+
+    var averageCPU: Double {
+        let up = systems.compactMap { $0.status == .up ? $0.cpu : nil }
+        return up.isEmpty ? 0 : up.reduce(0, +) / Double(up.count)
+    }
+
+    /// Systems with problems first, so they survive a size cutoff.
+    var sortedSystems: [SystemSummary] {
+        systems.sorted { ($0.hasIssue ? 0 : 1, $0.name) < ($1.hasIssue ? 0 : 1, $1.name) }
+    }
 
     /// Coarse fingerprint: reload widgets only when something visible changed.
     var signature: String {

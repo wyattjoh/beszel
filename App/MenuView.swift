@@ -5,20 +5,16 @@ struct MenuView: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header
-            if let error = monitor.snapshot?.error {
-                Text(error)
-                    .font(.caption)
-                    .foregroundStyle(.red)
+        VStack(alignment: .leading, spacing: 8) {
+            if let snapshot = monitor.snapshot {
+                FleetVerdict(snapshot: snapshot)
+                if !snapshot.systems.isEmpty {
+                    ScrollView {
+                        SystemSectionList(systems: snapshot.sortedSystems)
+                    }
+                    .frame(maxHeight: 520)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            if let systems = monitor.snapshot?.systems, !systems.isEmpty {
-                ScrollView {
-                    SystemCardGrid(systems: systems)
                 }
-                .frame(maxHeight: 540)
-                .fixedSize(horizontal: false, vertical: true)
             }
             Divider()
             footer
@@ -28,41 +24,27 @@ struct MenuView: View {
         .task { await monitor.refresh() }
     }
 
-    private var header: some View {
-        HStack {
-            Text("Beszel").font(.headline)
-            if let snapshot = monitor.snapshot, !snapshot.systems.isEmpty {
-                Text("\(snapshot.upCount)/\(snapshot.systems.count) up")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-            Spacer()
+    private var footer: some View {
+        HStack(spacing: 12) {
             if monitor.isRefreshing {
-                ProgressView().controlSize(.small)
+                ProgressView().controlSize(.mini)
             } else {
                 Button { Task { await monitor.refresh() } } label: { Image(systemName: "arrow.clockwise") }
-                    .buttonStyle(.borderless)
             }
-        }
-    }
-
-    private var footer: some View {
-        HStack {
             if let fetchedAt = monitor.snapshot?.fetchedAt {
-                Text("Updated \(fetchedAt, style: .relative) ago")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text("Updated \(fetchedAt, style: .relative) ago").foregroundStyle(.secondary)
             }
             Spacer()
             if let url = URL(string: Settings.hubURL), url.host != nil {
-                Link("Open Hub", destination: url).font(.caption)
+                Link("Open Hub", destination: url)
             }
             Button("Settings…") {
                 openWindow(id: "settings")
                 NSApp.activate(ignoringOtherApps: true)
             }
-            .font(.caption)
             Button("Quit") { NSApp.terminate(nil) }
-                .font(.caption)
         }
+        .font(.caption)
         .buttonStyle(.borderless)
     }
 }

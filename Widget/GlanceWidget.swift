@@ -29,10 +29,20 @@ struct GlanceWidgetView: View {
     var body: some View {
         Group {
             if let snapshot = entry.snapshot, !snapshot.systems.isEmpty {
-                if family == .systemSmall {
-                    SmallSummary(snapshot: snapshot)
-                } else {
-                    SystemList(snapshot: snapshot, limit: family == .systemMedium ? 2 : 6)
+                switch family {
+                case .systemSmall:
+                    FleetVerdict(snapshot: snapshot, vertical: true)
+                case .systemMedium:
+                    HStack(alignment: .top, spacing: 10) {
+                        FleetVerdict(snapshot: snapshot, vertical: true).frame(width: 128)
+                        CompactList(systems: Array(snapshot.sortedSystems.prefix(3)))
+                    }
+                default:
+                    VStack(alignment: .leading, spacing: 4) {
+                        FleetVerdict(snapshot: snapshot)
+                        SystemSectionList(systems: Array(snapshot.sortedSystems.prefix(4)), compact: true)
+                        Spacer(minLength: 0)
+                    }
                 }
             } else {
                 VStack(spacing: 4) {
@@ -46,46 +56,55 @@ struct GlanceWidgetView: View {
     }
 }
 
-private struct SmallSummary: View {
-    let snapshot: Snapshot
+/// Medium widget: each system's name over one line of stat pills.
+private struct CompactList: View {
+    let systems: [SystemSummary]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Image(systemName: snapshot.hasIssue ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                    .foregroundStyle(snapshot.hasIssue ? .orange : .green)
-                Text("Beszel").font(.caption.weight(.semibold))
-            }
-            Text("\(snapshot.upCount)/\(snapshot.systems.count)")
-                .font(.system(size: 30, weight: .bold)).monospacedDigit()
-            Text("systems up").font(.caption2).foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-            ForEach(snapshot.systems.filter(\.hasIssue).prefix(2)) { system in
-                HStack(spacing: 4) {
-                    StatusDot(status: system.status)
-                    Text(system.name).font(.caption2).lineLimit(1)
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(systems.enumerated()), id: \.element.id) { index, system in
+                if index > 0 { Divider().opacity(0.6) }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 7) {
+                        StatusDot(status: system.status)
+                        Text(system.name).font(.system(size: 11.5, weight: .medium)).lineLimit(1)
+                    }
+                    if system.status == .up {
+                        HStack(spacing: 4) {
+                            StatPill(label: "CPU", value: system.cpu)
+                            StatPill(label: "MEM", value: system.memory)
+                            StatPill(label: "DISK", value: system.disk)
+                        }
+                    } else {
+                        StatPill(label: system.status.rawValue.capitalized, value: nil, tint: system.status.color)
+                    }
                 }
+                .padding(.vertical, 5)
             }
+            Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
-private struct SystemList: View {
-    let snapshot: Snapshot
-    let limit: Int
+private struct StatPill: View {
+    let label: String
+    let value: Double?
+    var tint: Color? = nil
+
+    private var color: Color? {
+        if let tint { return tint }
+        guard let value else { return nil }
+        if value >= 90 { return .red }
+        if value >= 75 { return .orange }
+        return nil
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Text("Beszel").font(.caption.weight(.semibold))
-                Text("\(snapshot.upCount)/\(snapshot.systems.count) up").font(.caption2).foregroundStyle(.secondary)
-                Spacer()
-                Text(snapshot.fetchedAt, style: .time).font(.caption2).foregroundStyle(.secondary)
-            }
-            SystemCardGrid(systems: snapshot.systems, columns: 2, limit: limit)
-            Spacer(minLength: 0)
-        }
+        Text(value.map { "\(label) \(Int($0.rounded()))%" } ?? label)
+            .font(.system(size: 9.5, weight: .semibold)).monospacedDigit()
+            .foregroundStyle(color ?? .secondary)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background((color ?? .gray).opacity(0.18), in: Capsule())
     }
 }
 
