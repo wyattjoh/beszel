@@ -1,5 +1,6 @@
 import Foundation
 import WidgetKit
+import os
 
 /// Polls the hub, publishes the latest snapshot, and hands it to the widget.
 @MainActor
@@ -17,8 +18,12 @@ final class Monitor: ObservableObject {
     private var refreshToken: Int32 = 0
 
     init() {
-        refreshToken = RefreshSignal.observe { [weak self] in
-            Task { await self?.refresh() }
+        refreshToken = RefreshSignal.observe(RefreshSignal.request) { [weak self] in
+            Logger(subsystem: "com.example.BeszelGlance", category: "refresh").notice("refresh signal received")
+            Task {
+                await self?.refresh()
+                RefreshSignal.post(RefreshSignal.done)
+            }
         }
     }
 
