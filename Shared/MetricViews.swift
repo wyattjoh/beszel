@@ -232,9 +232,9 @@ struct SystemBadgeList: View {
                         .lineLimit(1)
                     Spacer(minLength: 4)
                     if system.status == .up {
-                        StatPill(label: "CPU", value: system.cpu)
-                        StatPill(label: "MEM", value: system.memory)
-                        StatPill(label: "DISK", value: system.disk)
+                        StatPill(label: "CPU", icon: "cpu", value: system.cpu)
+                        StatPill(label: "MEM", icon: "memorychip", value: system.memory)
+                        StatPill(label: "DISK", icon: "internaldrive", value: system.disk)
                     } else {
                         StatPill(label: system.status.rawValue.capitalized, value: nil, tint: system.status.color)
                     }
@@ -248,6 +248,8 @@ struct SystemBadgeList: View {
 
 struct StatPill: View {
     let label: String
+    /// SF Symbol shown in place of the label when there's a value.
+    var icon: String? = nil
     let value: Double?
     var tint: Color? = nil
 
@@ -261,8 +263,16 @@ struct StatPill: View {
     }
 
     var body: some View {
-        Text(value.map { "\(label) \(Int($0.rounded()))%" } ?? label)
+        HStack(spacing: 3) {
+            if let icon, let value {
+                Image(systemName: icon).font(.system(size: 8.5, weight: .semibold))
+                Text("\(Int(value.rounded()))%")
+            } else {
+                Text(value.map { "\(label) \(Int($0.rounded()))%" } ?? label)
+            }
+        }
             .font(.system(size: 9.5, weight: .semibold)).monospacedDigit()
+            .accessibilityLabel(value.map { "\(label) \(Int($0.rounded())) percent" } ?? label)
             .foregroundStyle(color ?? .secondary)
             .padding(.horizontal, 6).padding(.vertical, 2)
             .background((color ?? .gray).opacity(0.18), in: Capsule())
