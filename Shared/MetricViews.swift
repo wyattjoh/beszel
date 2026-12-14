@@ -19,8 +19,8 @@ struct StatusDot: View {
     }
 }
 
-/// A labelled percentage with a thin bar, tinted by load.
-struct MetricGauge: View {
+/// One stat on its own line: label, a bar tinted by load, and the value.
+struct MetricRow: View {
     let label: String
     let value: Double?
 
@@ -32,61 +32,80 @@ struct MetricGauge: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 2) {
-                Text(label).foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-                Text(value.map { "\(Int($0.rounded()))%" } ?? "–").monospacedDigit()
-            }
-            .font(.system(size: 9, weight: .medium))
+        HStack(spacing: 6) {
+            Text(label)
+                .foregroundStyle(.secondary)
+                .frame(width: 30, alignment: .leading)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.quaternary)
                     Capsule().fill(tint).frame(width: geo.size.width * min(max((value ?? 0) / 100, 0), 1))
                 }
             }
-            .frame(height: 3)
+            .frame(height: 4)
+            Text(value.map { "\(Int($0.rounded()))%" } ?? "–")
+                .monospacedDigit()
+                .frame(width: 30, alignment: .trailing)
         }
+        .font(.system(size: 10, weight: .medium))
     }
 }
 
-struct SystemRow: View {
+/// A system's name, problems and stats, grouped in a card.
+struct SystemCard: View {
     let system: SystemSummary
-    var showsTemperature = true
 
     var body: some View {
-        HStack(spacing: 8) {
-            StatusDot(status: system.status)
-            VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
+                StatusDot(status: system.status)
                 Text(system.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                if let issue = issueText {
-                    Text(issue).font(.system(size: 9)).foregroundStyle(.red).lineLimit(1)
+                Spacer(minLength: 0)
+                if system.status == .up, let temperature = system.temperature {
+                    Text("\(Int(temperature.rounded()))°C")
+                        .font(.system(size: 10)).monospacedDigit().foregroundStyle(.secondary)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if let issue = issueText {
+                Text(issue).font(.system(size: 9)).foregroundStyle(.red).lineLimit(1)
+            }
             if system.status == .up {
-                HStack(spacing: 6) {
-                    MetricGauge(label: "CPU", value: system.cpu)
-                    MetricGauge(label: "MEM", value: system.memory)
-                    MetricGauge(label: "DSK", value: system.disk)
-                }
-                .frame(width: 150)
-                if showsTemperature {
-                    Text(system.temperature.map { "\(Int($0.rounded()))°" } ?? "")
-                        .font(.system(size: 10)).monospacedDigit().foregroundStyle(.secondary)
-                        .frame(width: 28, alignment: .trailing)
-                }
+                MetricRow(label: "CPU", value: system.cpu)
+                MetricRow(label: "MEM", value: system.memory)
+                MetricRow(label: "DISK", value: system.disk)
             } else {
                 Text(system.status.rawValue.capitalized)
                     .font(.system(size: 10, weight: .medium)).foregroundStyle(system.status.color)
             }
         }
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private var issueText: String? {
-        var parts = system.alerts
-        if system.failedServices > 0 { parts.append("\(system.failedServices) failed services") }
-        if system.unhealthyContainers > 0 { parts.append("\(system.unhealthyContainers) container issues") }
+        // A down system's Status alert repeats what the card already says.
+        var parts = system.alerts.filter { !(system.status == .down && $0 == "Status") }
+        if system.failedServices > 0 { parts.append(plural(system.failedServices, "failed service")) }
+        if system.unhealthyContainers > 0 { parts.append(plural(system.unhealthyContainers, "container issue")) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private func plural(_ count: Int, _ noun: String) -> String {
+        "\(count) \(noun)\(count == 1 ? "" : "s")"
+    }
+}
+
+/// Cards in a grid, problems first so they survive a size cutoff.
+struct SystemCardGrid: View {
+    let systems: [SystemSummary]
+    var columns = 1
+    var limit = Int.max
+
+    var body: some View {
+        let sorted = systems.sorted { ($0.hasIssue ? 0 : 1, $0.name) < ($1.hasIssue ? 0 : 1, $1.name) }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6, alignment: .top), count: columns), spacing: 6) {
+            ForEach(sorted.prefix(limit)) { SystemCard(system: $0) }
+        }
     }
 }

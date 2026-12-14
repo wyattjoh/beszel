@@ -15,18 +15,16 @@ struct MenuView: View {
             }
             if let systems = monitor.snapshot?.systems, !systems.isEmpty {
                 ScrollView {
-                    VStack(spacing: 10) {
-                        ForEach(systems) { SystemRow(system: $0) }
-                    }
+                    SystemCardGrid(systems: systems)
                 }
-                .frame(maxHeight: 420)
+                .frame(maxHeight: 540)
                 .fixedSize(horizontal: false, vertical: true)
             }
             Divider()
             footer
         }
         .padding(12)
-        .frame(width: 380)
+        .frame(width: 320)
         .task { await monitor.refresh() }
     }
 

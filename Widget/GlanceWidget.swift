@@ -32,7 +32,7 @@ struct GlanceWidgetView: View {
                 if family == .systemSmall {
                     SmallSummary(snapshot: snapshot)
                 } else {
-                    SystemList(snapshot: snapshot, limit: family == .systemMedium ? 4 : 10)
+                    SystemList(snapshot: snapshot, limit: family == .systemMedium ? 2 : 6)
                 }
             } else {
                 VStack(spacing: 4) {
@@ -75,11 +75,6 @@ private struct SystemList: View {
     let snapshot: Snapshot
     let limit: Int
 
-    /// Systems with problems first, so they survive the size cutoff.
-    private var systems: [SystemSummary] {
-        Array(snapshot.systems.sorted { ($0.hasIssue ? 0 : 1, $0.name) < ($1.hasIssue ? 0 : 1, $1.name) }.prefix(limit))
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
@@ -88,7 +83,7 @@ private struct SystemList: View {
                 Spacer()
                 Text(snapshot.fetchedAt, style: .time).font(.caption2).foregroundStyle(.secondary)
             }
-            ForEach(systems) { SystemRow(system: $0, showsTemperature: false) }
+            SystemCardGrid(systems: snapshot.systems, columns: 2, limit: limit)
             Spacer(minLength: 0)
         }
     }
