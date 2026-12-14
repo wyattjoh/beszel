@@ -206,6 +206,7 @@ struct SystemSectionList: View {
 /// One line per system: name, then compact stat badges.
 struct SystemBadgeList: View {
     let systems: [SystemSummary]
+    var rowPadding: CGFloat = 4
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -226,7 +227,7 @@ struct SystemBadgeList: View {
                         StatPill(label: system.status.rawValue.capitalized, value: nil, tint: system.status.color)
                     }
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, rowPadding)
             }
             Spacer(minLength: 0)
         }
@@ -254,5 +255,17 @@ struct StatPill: View {
             .padding(.horizontal, 6).padding(.vertical, 2)
             .background((color ?? .gray).opacity(0.18), in: Capsule())
             .fixedSize()
+    }
+}
+
+/// "Updated 7:10 PM" along the bottom of a widget.
+struct UpdatedFooter: View {
+    let date: Date
+
+    var body: some View {
+        Text("Updated \(date, style: .time)")
+            .font(.system(size: 9.5))
+            .foregroundStyle(.tertiary)
+            .invalidatableContent()
     }
 }

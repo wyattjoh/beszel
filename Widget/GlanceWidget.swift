@@ -35,6 +35,8 @@ struct GlanceWidgetView: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 22, height: 22)
                     .background(.quaternary, in: Circle())
+                    // WidgetKit shows its pending effect here while RefreshIntent runs.
+                    .invalidatableContent()
             }
             .buttonStyle(.plain)
         )
@@ -51,17 +53,24 @@ struct GlanceWidgetView: View {
                 switch family {
                 case .systemSmall:
                     FleetVerdict(snapshot: snapshot, style: .tile, bleed: margins, accessory: refreshButton)
+                        .overlay(alignment: .bottomLeading) {
+                            UpdatedFooter(date: snapshot.fetchedAt).padding(margins)
+                        }
                 case .systemMedium:
                     VStack(alignment: .leading, spacing: 4) {
                         FleetVerdict(snapshot: snapshot, style: .strip, bleed: bannerInsets(vertical: 8), accessory: refreshButton)
-                        SystemBadgeList(systems: Array(snapshot.sortedSystems.prefix(4)))
+                        SystemBadgeList(systems: Array(snapshot.sortedSystems.prefix(4)), rowPadding: 3)
                             .padding(.horizontal, margins.leading)
-                            .padding(.bottom, margins.bottom)
+                        UpdatedFooter(date: snapshot.fetchedAt)
+                            .padding(.horizontal, margins.leading)
+                            .padding(.bottom, 10)
                     }
                 default:
                     VStack(alignment: .leading, spacing: 4) {
                         FleetVerdict(snapshot: snapshot, bleed: bannerInsets(vertical: 14), accessory: refreshButton)
-                        SystemBadgeList(systems: Array(snapshot.sortedSystems.prefix(10)))
+                        SystemBadgeList(systems: Array(snapshot.sortedSystems.prefix(9)))
+                            .padding(.horizontal, margins.leading)
+                        UpdatedFooter(date: snapshot.fetchedAt)
                             .padding(.horizontal, margins.leading)
                             .padding(.bottom, margins.bottom)
                     }
