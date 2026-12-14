@@ -4,6 +4,8 @@ A macOS menu bar app and WidgetKit widget showing each machine's status, CPU, me
 
 The app polls the hub's PocketBase API as a normal user and writes a snapshot to its App Group; the widget only renders that snapshot, so it holds no credentials. The hub must allow password sign-in.
 
+The Beszel logo (app and menu bar icons) comes from [henrygd/beszel](https://github.com/henrygd/beszel), MIT licensed. `Resources/AppIcon.svg` is the source for the app icon PNGs.
+
 ## Build
 
 Requires Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen); `project.yml` is the source of truth and the `.xcodeproj` is generated.

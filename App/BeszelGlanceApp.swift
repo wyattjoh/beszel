@@ -9,7 +9,7 @@ struct BeszelGlanceApp: App {
             MenuView()
                 .environmentObject(monitor)
         } label: {
-            Image(systemName: monitor.hasIssue ? "exclamationmark.triangle.fill" : "server.rack")
+            Image(monitor.hasIssue ? "MenuBarIconAlert" : "MenuBarIcon")
                 .task { monitor.start() }
         }
         .menuBarExtraStyle(.window)
